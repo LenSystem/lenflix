@@ -8,13 +8,15 @@ import '../services/watchlist_store.dart';
 class PlayerScreen extends StatefulWidget {
   const PlayerScreen({super.key, required this.item});
   final MediaItem item;
+
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  late final VideoPlayerController _controller;
+  late VideoPlayerController _controller;
   final _store = WatchlistStore();
+  bool _hasController = false;
   bool _ready = false;
   bool _showControls = true;
   bool _busy = false;
@@ -30,32 +32,67 @@ class _PlayerScreenState extends State<PlayerScreen> {
       DeviceOrientation.landscapeRight,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.item.videoUrl!));
     _initialize();
   }
 
   Future<void> _initialize() async {
+    final source = widget.item.videoUrl;
+    if (source == null || source.trim().isEmpty) {
+      if (mounted) setState(() => _error = 'Esta película todavía no tiene una fuente de reproducción configurada.');
+      return;
+    }
+
+    _saveTimer?.cancel();
+    if (_hasController) {
+      _controller.removeListener(_onVideoChanged);
+      await _controller.dispose();
+    }
+
+    final controller = VideoPlayerController.networkUrl(Uri.parse(source));
+    _controller = controller;
+    _hasController = true;
+    if (mounted) {
+      setState(() {
+        _ready = false;
+        _busy = false;
+        _error = null;
+      });
+    }
+
     try {
-      await _controller.initialize();
+      await controller.initialize();
+      if (!mounted || controller != _controller) return;
+
       final saved = await _store.getProgress(widget.item.id);
-      if (saved > 0 && saved < _controller.value.duration.inMilliseconds - 3000) {
-        await _controller.seekTo(Duration(milliseconds: saved));
+      if (saved > 0 && saved < controller.value.duration.inMilliseconds - 3000) {
+        await controller.seekTo(Duration(milliseconds: saved));
       }
-      _controller.addListener(_onVideoChanged);
-      if (!mounted) return;
+      controller.addListener(_onVideoChanged);
       setState(() => _ready = true);
-      await _controller.play();
+      await controller.play();
       _scheduleHide();
-      _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _savePosition());
-    } catch (_) {
-      if (mounted) setState(() => _error = 'No se pudo cargar el vídeo. Comprueba tu conexión.');
+      _saveTimer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => _savePosition(),
+      );
+    } catch (error) {
+      if (mounted && controller == _controller) {
+        final detail = controller.value.errorDescription;
+        setState(() {
+          _error = detail == null || detail.isEmpty
+              ? 'No se pudo abrir esta fuente externa. Comprueba que sea un enlace directo MP4 o HLS, que el servidor permita la reproducción y que el formato sea compatible.'
+              : 'No se pudo reproducir esta fuente: $detail';
+        });
+      }
     }
   }
 
   void _onVideoChanged() {
-    if (!mounted || !_controller.value.isInitialized) return;
+    if (!mounted || !_hasController || !_controller.value.isInitialized) return;
     final value = _controller.value;
-    if (value.hasError) setState(() => _error = 'El vídeo encontró un problema de reproducción.');
+    if (value.hasError) {
+      setState(() => _error = value.errorDescription ?? 'La fuente externa presentó un error de reproducción.');
+    }
     if (value.isBuffering != _busy) setState(() => _busy = value.isBuffering);
     if (value.position >= value.duration && value.duration > Duration.zero) {
       _savePosition();
@@ -63,7 +100,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _savePosition() async {
-    if (_controller.value.isInitialized) {
+    if (_hasController && _controller.value.isInitialized) {
       await _store.saveProgress(widget.item.id, _controller.value.position.inMilliseconds);
     }
   }
@@ -71,7 +108,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _scheduleHide() {
     _hideTimer?.cancel();
     _hideTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted && _controller.value.isPlaying) setState(() => _showControls = false);
+      if (mounted && _hasController && _controller.value.isPlaying) {
+        setState(() => _showControls = false);
+      }
     });
   }
 
@@ -81,9 +120,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _seek(int seconds) async {
+    if (!_hasController || !_controller.value.isInitialized) return;
     final next = _controller.value.position + Duration(seconds: seconds);
     final duration = _controller.value.duration;
-    final bounded = next < Duration.zero ? Duration.zero : (next > duration ? duration : next);
+    final bounded = next < Duration.zero
+        ? Duration.zero
+        : (next > duration ? duration : next);
     await _controller.seekTo(bounded);
     _scheduleHide();
   }
@@ -93,8 +135,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _savePosition();
     _hideTimer?.cancel();
     _saveTimer?.cancel();
-    _controller.removeListener(_onVideoChanged);
-    _controller.dispose();
+    if (_hasController) {
+      _controller.removeListener(_onVideoChanged);
+      _controller.dispose();
+    }
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -148,13 +192,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () {
-                setState(() { _error = null; _ready = false; });
-                _initialize();
-              },
+              onPressed: _initialize,
               child: const Text('Volver a intentar'),
             ),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver')),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Volver'),
+            ),
           ],
         ),
       );
@@ -187,8 +231,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     setState(() => value.isPlaying ? _controller.pause() : _controller.play());
                     _scheduleHide();
                   },
-                  icon: Icon(value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
-                      color: Colors.white, size: 62),
+                  icon: Icon(
+                    value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
+                    color: Colors.white,
+                    size: 62,
+                  ),
                 ),
                 const SizedBox(width: 28),
                 IconButton(
@@ -204,9 +251,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(widget.item.title, style: const TextStyle(fontWeight: FontWeight.bold))),
-                      Text('${_time(value.position)} / ${_time(value.duration)}',
-                          style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                      Expanded(
+                        child: Text(
+                          widget.item.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Text(
+                        '${_time(value.position)} / ${_time(value.duration)}',
+                        style: const TextStyle(fontSize: 12, color: Colors.white70),
+                      ),
                     ],
                   ),
                   VideoProgressIndicator(
