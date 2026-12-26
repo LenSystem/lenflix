@@ -15,9 +15,15 @@ class WatchlistStore {
     return 'users/${user.uid}/profiles/$profileId';
   }
 
+  Future<String> _storageKey(SharedPreferences prefs, String base) async {
+    final path = await _profilePath(prefs);
+    return path == null ? base : '${base}_${path.replaceAll('/', '_')}';
+  }
+
   Future<Set<String>> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final ids = (prefs.getStringList(_key) ?? <String>[]).toSet();
+    final key = await _storageKey(prefs, _key);
+    final ids = (prefs.getStringList(key) ?? <String>[]).toSet();
     final path = await _profilePath(prefs);
     if (path != null) {
       try {
@@ -33,7 +39,8 @@ class WatchlistStore {
 
   Future<void> toggle(String id) async {
     final prefs = await SharedPreferences.getInstance();
-    final ids = (prefs.getStringList(_key) ?? <String>[]).toSet();
+    final key = await _storageKey(prefs, _key);
+    final ids = (prefs.getStringList(key) ?? <String>[]).toSet();
     final added = ids.add(id);
     if (!added) ids.remove(id);
     await prefs.setStringList(key, ids.toList());
@@ -55,7 +62,8 @@ class WatchlistStore {
 
   Future<Map<String, int>> loadProgress() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_progressKey);
+    final key = await _storageKey(prefs, _progressKey);
+    final raw = prefs.getString(key);
     final result = <String, int>{};
     if (raw != null && raw.isNotEmpty) {
       for (final entry in raw.split('|')) {
@@ -85,6 +93,7 @@ class WatchlistStore {
 
   Future<void> saveProgress(String id, int positionMs) async {
     final prefs = await SharedPreferences.getInstance();
+    final key = await _storageKey(prefs, _progressKey);
     final progress = await loadProgress();
     if (positionMs < 5000) {
       progress.remove(id);
