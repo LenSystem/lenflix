@@ -4,6 +4,9 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function owns(uid) { return signedIn() && request.auth.uid == uid; }
     function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isPublished(contentId) {
+      return get(/databases/$(database)/documents/catalog/$(contentId)).data.published == true;
+    }
 
     match /users/{uid} {
       allow read, write: if owns(uid);
@@ -16,13 +19,13 @@ service cloud.firestore {
     }
 
     match /catalog/{contentId} {
-      allow read: if true;
+      allow read: if isAdmin() || resource.data.published == true;
       allow create, update, delete: if isAdmin();
       match /seasons/{seasonId} {
-        allow read: if true;
+        allow read: if isAdmin() || isPublished(contentId);
         allow create, update, delete: if isAdmin();
         match /episodes/{episodeId} {
-          allow read: if true;
+          allow read: if isAdmin() || isPublished(contentId);
           allow create, update, delete: if isAdmin();
         }
       }
