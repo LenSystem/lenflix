@@ -1,14 +1,23 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/home_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const LenFlixApp());
+  var firebaseReady = false;
+  try {
+    await Firebase.initializeApp();
+    firebaseReady = true;
+  } catch (_) {
+    // La app conserva el modo local mientras el propietario configura Firebase.
+  }
+  runApp(LenFlixApp(firebaseReady: firebaseReady));
 }
 
 class LenFlixApp extends StatelessWidget {
-  const LenFlixApp({super.key});
+  const LenFlixApp({super.key, required this.firebaseReady});
+  final bool firebaseReady;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +45,7 @@ class LenFlixApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const HomeScreen(),
+      home: HomeScreen(firebaseReady: firebaseReady),
     );
   }
 }

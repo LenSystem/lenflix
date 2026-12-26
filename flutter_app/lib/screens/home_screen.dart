@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import '../data/demo_catalog.dart';
 import '../models/media_item.dart';
-import '../services/watchlist_store.dart';
+import '../services/watchlist_store.dart';\nimport 'account_screen.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.firebaseReady});\n  final bool firebaseReady;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
