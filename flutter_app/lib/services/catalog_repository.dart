@@ -27,7 +27,10 @@ class SeasonData {
 
 class CatalogRepository {
   Future<List<MediaItem>> loadPublished() async {
-    final snapshot = await FirebaseFirestore.instance.collection('catalog').get();
+    final snapshot = await FirebaseFirestore.instance
+        .collection('catalog')
+        .where('published', isEqualTo: true)
+        .get();
     final items = snapshot.docs
         .where((doc) => doc.data()['published'] == true)
         .map((doc) => MediaItem.fromMap(doc.id, doc.data()))
