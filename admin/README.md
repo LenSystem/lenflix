@@ -23,3 +23,18 @@ Panel web para gestionar el catálogo de LenFlix con Firebase Authentication, Cl
 ## Importante
 Los enlaces de reproducción deben ser de contenido propio, de dominio público o con autorización de distribución. El panel no obtiene ni desbloquea películas comerciales.
 La configuración de Firebase del panel es pública por diseño, pero la seguridad depende de las reglas y del control de acceso del servidor. Nunca publiques archivos de cuenta de servicio.
+
+
+## Fuentes externas de reproducción
+
+En el campo **URL externa autorizada del vídeo** pega una dirección HTTPS directa a un archivo MP4 compatible o a un manifiesto HLS (.m3u8). La app consulta Firestore en tiempo real, por lo que publicar, editar o cambiar la fuente de un título se refleja en el catálogo sin reconstruir la aplicación.
+
+Requisitos del servidor de vídeo:
+- Debe permitir la reproducción y distribución del contenido desde LenFlix.
+- Debe responder por HTTPS y entregar el archivo/manifiesto directamente, no una página HTML de un reproductor.
+- Para LenFlix Web, debe permitir CORS desde el dominio donde se aloja LenFlix.
+- Para MP4, se recomienda vídeo H.264 y audio AAC; el servidor debe admitir solicitudes de rango (HTTP Range) para búsqueda y avance.
+- La URL debe ser accesible para el reproductor sin iniciar sesión en una web externa ni superar DRM. El cliente actual no envía cabeceras de autenticación personalizadas.
+- HLS depende del soporte del navegador/dispositivo. En iPhone suele estar disponible de forma nativa; algunos navegadores de escritorio pueden requerir un reproductor HLS adicional.
+
+No pegues enlaces de páginas de Netflix, HBO u otros servicios protegidos: no son URLs directas de vídeo y su DRM no se puede reproducir dentro de LenFlix. Usa integraciones oficiales autorizadas o enlaces de contenido que tengas derecho a distribuir.
