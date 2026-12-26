@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+import '../models/media_item.dart';
+import '../services/watchlist_store.dart';
+
+class DetailScreen extends StatefulWidget {
+  const DetailScreen({super.key, required this.item, required this.onPlay, required this.onSaved, required this.isSaved});
+  final MediaItem item;
+  final VoidCallback onPlay;
+  final VoidCallback onSaved;
+  final bool isSaved;
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+class _DetailScreenState extends State<DetailScreen> {
+  bool _saved = false;
+  final _store = WatchlistStore();
+  @override
+  void initState() { super.initState(); _saved = widget.isSaved; }
+  Future<void> _toggle() async {
+    await _store.toggle(widget.item.id);
+    if (!mounted) return;
+    setState(() => _saved = !_saved);
+    widget.onSaved();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_saved ? 'Agregado a Mi lista' : 'Eliminado de Mi lista')));
+  }
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.item;
+    return Scaffold(body: CustomScrollView(slivers: [
+      SliverAppBar(expandedHeight: 340, pinned: true, backgroundColor: const Color(0xFF080808), flexibleSpace: FlexibleSpaceBar(background: Stack(fit: StackFit.expand, children: [
+        Image.network(m.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.black)),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xFF080808)]))),
+      ]))),
+      SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(m.title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        Text('${m.year}  ·  ${m.duration}  ·  ${m.rating}', style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 8),
+        Text(m.genre, style: const TextStyle(color: Color(0xFFE50914), fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: FilledButton.icon(onPressed: widget.onPlay, icon: const Icon(Icons.play_arrow), label: const Text('REPRODUCIR'), style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black))),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(onPressed: _toggle, icon: Icon(_saved ? Icons.check : Icons.add), label: Text(_saved ? 'En mi lista' : 'Mi lista')),
+        ]),
+        const SizedBox(height: 22),
+        Text(m.overview, style: const TextStyle(fontSize: 15, height: 1.55)),
+        const SizedBox(height: 18),
+        const Text('Detalles', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        const SizedBox(height: 8),
+        Text('Género: ${m.genre}\nAño: ${m.year}\nDuración: ${m.duration}\nClasificación: ${m.rating}\nAudio: según el archivo de vídeo\nSubtítulos: según el archivo de vídeo', style: const TextStyle(color: Colors.white70, height: 1.7)),
+      ]))),
+    ]));
+  }
+}
