@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/demo_catalog.dart';
 import '../models/media_item.dart';
@@ -23,6 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, int> _progress = {};
   String _query = '';
   late final TextEditingController _searchController;
+  StreamSubscription<List<MediaItem>>? _catalogSubscription;
 
   @override
   void initState() {
@@ -32,17 +34,19 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadCatalog();
   }
 
-  Future<void> _loadCatalog() async {
-    if (!widget.firebaseReady) { return; }
-    try {
-      final remote = await _catalogRepository.loadPublished();
-      if (remote.isNotEmpty && mounted) {
+  void _loadCatalog() {
+    if (!widget.firebaseReady) return;
+    _catalogSubscription?.cancel();
+    _catalogSubscription = _catalogRepository.watchPublished().listen(
+      (remote) {
+        if (!mounted || remote.isEmpty) return;
         setState(() => _catalog = remote);
-        await _refreshLocalData();
-      }
-    } catch (_) {
-      // Keep the bundled legal demo catalog if the remote catalog is unavailable.
-    }
+        _refreshLocalData();
+      },
+      onError: (_) {
+        // Keep the bundled legal demo catalog if Firestore is unavailable.
+      },
+    );
   }
 
   Future<void> _refreshLocalData() async {
@@ -53,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _catalogSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }
