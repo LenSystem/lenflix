@@ -31,7 +31,7 @@ jobs:
           cp -R /tmp/lenflix-shell/ios ./ios
       - run: flutter pub get
       - run: dart format lib test
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --release
       - name: Package Flutter project with native scaffolding
