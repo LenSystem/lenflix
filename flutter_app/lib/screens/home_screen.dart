@@ -33,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadCatalog() async {
-    if (!widget.firebaseReady) return;
+    if (!widget.firebaseReady) { return; }
     try {
       final remote = await _catalogRepository.loadPublished();
       if (remote.isNotEmpty && mounted) {
