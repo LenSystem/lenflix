@@ -1,9 +1,76 @@
 class MediaItem {
-  const MediaItem({required this.id,required this.title,required this.overview,required this.poster,required this.backdrop,required this.genre,required this.year,required this.duration,required this.rating,this.videoUrl,this.isSeries=false,this.cast=const []});
-  final String id,title,overview,poster,backdrop,genre,duration,rating;
+  const MediaItem({
+    required this.id,
+    required this.title,
+    required this.overview,
+    required this.poster,
+    required this.backdrop,
+    required this.genre,
+    required this.year,
+    required this.duration,
+    required this.rating,
+    this.videoUrl,
+    this.isSeries = false,
+    this.featured = false,
+    this.cast = const [],
+    this.languages = const [],
+    this.subtitles = const [],
+  });
+
+  final String id;
+  final String title;
+  final String overview;
+  final String poster;
+  final String backdrop;
+  final String genre;
   final int year;
+  final String duration;
+  final String rating;
   /// Null means no authorized playback source has been configured.
   final String? videoUrl;
   final bool isSeries;
+  final bool featured;
   final List<String> cast;
+  final List<String> languages;
+  final List<String> subtitles;
+
+  factory MediaItem.fromMap(String id, Map<String, dynamic> data) {
+    List<String> strings(String key) =>
+        (data[key] as List<dynamic>? ?? const []).whereType<String>().toList();
+    return MediaItem(
+      id: id,
+      title: data['title'] as String? ?? 'Sin título',
+      overview: data['description'] as String? ?? '',
+      poster: data['posterUrl'] as String? ?? '',
+      backdrop: data['backdropUrl'] as String? ?? '',
+      genre: data['genre'] as String? ?? 'Sin género',
+      year: data['year'] as int? ?? 0,
+      duration: data['duration'] as String? ?? 'Por definir',
+      rating: data['rating'] as String? ?? 'Sin clasificación',
+      videoUrl: data['playbackUrl'] as String?,
+      isSeries: data['type'] == 'series',
+      featured: data['featured'] == true,
+      cast: strings('cast'),
+      languages: strings('languages'),
+      subtitles: strings('subtitles'),
+    );
+  }
+
+  MediaItem copyWith({String? title, String? duration, String? videoUrl}) => MediaItem(
+    id: id,
+    title: title ?? this.title,
+    overview: overview,
+    poster: poster,
+    backdrop: backdrop,
+    genre: genre,
+    year: year,
+    duration: duration ?? this.duration,
+    rating: rating,
+    videoUrl: videoUrl ?? this.videoUrl,
+    isSeries: isSeries,
+    featured: featured,
+    cast: cast,
+    languages: languages,
+    subtitles: subtitles,
+  );
 }
