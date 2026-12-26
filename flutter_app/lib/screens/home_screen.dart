@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../data/demo_catalog.dart';
 import '../models/media_item.dart';
-import '../services/watchlist_store.dart';\nimport 'account_screen.dart';
+import '../services/watchlist_store.dart';
+import 'account_screen.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.firebaseReady});\n  final bool firebaseReady;
+  const HomeScreen({super.key, required this.firebaseReady});
+  final bool firebaseReady;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -16,7 +18,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final _store = WatchlistStore();
   Set<String> _saved = {};
   Map<String, int> _progress = {};
-  String _query = '';\n  late final TextEditingController _searchController;
+  String _query = '';
+  late final TextEditingController _searchController;
 
   @override
   void initState() {
@@ -30,12 +33,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() { _saved = saved; _progress = progress; });
   }
 
-  @override\n  void dispose() {\n    _searchController.dispose();\n    super.dispose();\n  }\n\n  List<MediaItem> get _filtered {
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<MediaItem> get _filtered {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return demoCatalog;
     return demoCatalog.where((m) =>
       m.title.toLowerCase().contains(q) ||
-      m.genre.toLowerCase().contains(q) ||\n      (q == 'series' && m.isSeries) ||
+      m.genre.toLowerCase().contains(q) ||
+      (q == 'series' && m.isSeries) ||
       m.cast.any((c) => c.toLowerCase().contains(q))
     ).toList();
   }
@@ -235,22 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
         textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
     ])));
 
-  Widget _profile() => Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(
-    mainAxisSize: MainAxisSize.min, children: [
-      const CircleAvatar(radius: 39, backgroundColor: Color(0xFF252525),
-        child: Icon(Icons.person, size: 48, color: Color(0xFFE50914))),
-      const SizedBox(height: 12),
-      const Text('Mi LenFlix', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 6),
-      const Text('Perfil local de este dispositivo', style: TextStyle(color: Colors.white70)),
-      const SizedBox(height: 18),
-      OutlinedButton.icon(onPressed: () => _refreshLocalData(),
-        icon: const Icon(Icons.refresh), label: const Text('Actualizar datos locales')),
-      const SizedBox(height: 12),
-      const Text('Las cuentas y perfiles sincronizados requieren conectar el proyecto Firebase.',
-        textAlign: TextAlign.center, style: TextStyle(color: Colors.white54)),
-    ],
-  )));
+  Widget _profile() => AccountScreen(firebaseReady: widget.firebaseReady);
 
   Future<void> _toggleSaved(MediaItem item) async {
     await _store.toggle(item.id);
