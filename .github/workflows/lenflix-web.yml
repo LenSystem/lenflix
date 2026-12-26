@@ -36,7 +36,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Build LenFlix for iPhone and desktop browsers
-        run: flutter build web --release --base-href /lenflix/
+        run: flutter build web --release --base-href /lenflix/ --dart-define=FIREBASE_API_KEY=${{ vars.FIREBASE_API_KEY }} --dart-define=FIREBASE_PROJECT_ID=${{ vars.FIREBASE_PROJECT_ID }} --dart-define=FIREBASE_SENDER_ID=${{ vars.FIREBASE_SENDER_ID }} --dart-define=FIREBASE_WEB_APP_ID=${{ vars.FIREBASE_WEB_APP_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: flutter_app/build/web

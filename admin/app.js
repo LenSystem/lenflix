@@ -11,6 +11,7 @@ const deniedView = $('denied-view');
 const dashboard = $('dashboard');
 const logout = $('logout');
 let auth, db, storage, currentUser = null, catalog = [], editingId = null;
+let sources = [], primaryIndex = 0;
 
 const configured = firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'REEMPLAZAR';
 if (!configured) {
@@ -64,6 +65,8 @@ $('type').addEventListener('change', () => $('episodes-box').classList.toggle('h
 $('filter').addEventListener('input', renderCatalog);
 $('content-form').addEventListener('submit', saveContent);
 $('save-episode').addEventListener('click', saveEpisode);
+$('add-source').addEventListener('click', () => { sources.push({ name: '', url: '', active: true }); renderSources(); });
+renderSources();
 
 async function loadCatalog() {
   $('catalog-list').innerHTML = '<p class="muted">Cargando catálogo…</p>';
@@ -114,6 +117,9 @@ function resetForm() {
   $('episodes-box').classList.add('hidden');
   $('form-message').textContent = '';
   $('episode-list').innerHTML = '';
+  sources = [];
+  primaryIndex = 0;
+  renderSources();
 }
 
 function editContent(item) {
@@ -130,7 +136,10 @@ function editContent(item) {
   $('cast').value = (item.cast || []).join(', ');
   $('languages').value = (item.languages || []).join(', ');
   $('subtitles').value = (item.subtitles || []).join(', ');
-  $('playback').value = item.playbackUrl || '';
+  sources = (item.sources || []).map((source) => ({ ...source }));
+  if (!sources.length && item.playbackUrl) sources = [{ name: 'Principal', url: item.playbackUrl, active: true }];
+  primaryIndex = Math.max(0, sources.findIndex((source) => source.url === item.playbackUrl));
+  renderSources();
   $('poster-url').value = item.posterUrl || '';
   $('backdrop-url').value = item.backdropUrl || '';
   $('featured').checked = item.featured === true;
@@ -164,7 +173,7 @@ async function saveContent(event) {
       cast: splitList($('cast').value),
       languages: splitList($('languages').value),
       subtitles: splitList($('subtitles').value),
-      playbackUrl: $('playback').value.trim() || null,
+      ...sourceData(),
       posterUrl: $('poster-url').value.trim(),
       backdropUrl: $('backdrop-url').value.trim(),
       featured: $('featured').checked,
@@ -259,4 +268,98 @@ async function loadEpisodes(contentId) {
     });
     $('episode-list').append(section);
   }
+}
+
+function sourceData() {
+  const filled = sources.filter((source) => source.url.trim());
+  const primary = filled.includes(sources[primaryIndex]) && sources[primaryIndex].active !== false
+    ? sources[primaryIndex]
+    : filled.find((source) => source.active !== false);
+  if (filled.some((source) => !source.url.trim().startsWith('https://'))) {
+    throw new Error('Todas las fuentes deben empezar con https://');
+  }
+  return {
+    playbackUrl: primary ? primary.url.trim() : null,
+    metadataOnly: !primary,
+    sources: filled.map((source) => ({ ...source, url: source.url.trim(), type: sourceType(source.url) }))
+  };
+}
+
+function sourceType(url) {
+  return url.split('?')[0].toLowerCase().endsWith('.m3u8') ? 'hls' : 'mp4';
+}
+
+function testSource(url) {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    if (sourceType(url) === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      fetch(url).then((response) => response.text())
+        .then((text) => resolve(text.startsWith('#EXTM3U') ? 'lista HLS accesible (reproducción sin probar)' : 'no compatible'))
+        .catch(() => resolve('no disponible o bloqueada por CORS'));
+      return;
+    }
+    const finish = (result) => { clearTimeout(timer); video.removeAttribute('src'); video.load(); resolve(result); };
+    const timer = setTimeout(() => finish('sin respuesta'), 15000);
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => finish('compatible');
+    video.onerror = () => finish('no compatible o no disponible');
+    video.src = url;
+  });
+}
+
+function renderSources() {
+  const list = $('source-list');
+  list.innerHTML = '';
+  sources.forEach((source, index) => {
+    const row = document.createElement('div');
+    row.className = 'source';
+    const field = (placeholder, key) => {
+      const input = document.createElement('input');
+      input.placeholder = placeholder;
+      input.value = source[key] || '';
+      input.addEventListener('input', () => { source[key] = input.value; });
+      return input;
+    };
+    const check = (type, label, checked, onChange) => {
+      const wrap = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = type;
+      input.name = type === 'radio' ? 'primary-source' : '';
+      input.checked = checked;
+      input.addEventListener('change', () => onChange(input.checked));
+      wrap.append(input, ` ${label}`);
+      return wrap;
+    };
+    const status = document.createElement('small');
+    status.textContent = source.status
+      ? `${source.status} · ${new Date(source.checkedAt).toLocaleString('es-HN')}`
+      : 'Sin probar';
+    const test = document.createElement('button');
+    test.type = 'button';
+    test.className = 'secondary';
+    test.textContent = 'Probar';
+    test.addEventListener('click', async () => {
+      status.textContent = 'Probando…';
+      source.status = await testSource(source.url.trim());
+      source.checkedAt = new Date().toISOString();
+      renderSources();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'ghost';
+    remove.textContent = 'Eliminar';
+    remove.addEventListener('click', () => {
+      sources.splice(index, 1);
+      if (primaryIndex >= index && primaryIndex > 0) primaryIndex -= 1;
+      renderSources();
+    });
+    row.append(
+      field('Proveedor', 'name'),
+      field('https://servidor.com/video.mp4', 'url'),
+      check('radio', 'Principal', index === primaryIndex, () => { primaryIndex = index; }),
+      check('checkbox', 'Activa', source.active !== false, (on) => { source.active = on; }),
+      test, remove, status
+    );
+    list.append(row);
+  });
 }

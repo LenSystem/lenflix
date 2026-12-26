@@ -1,3 +1,5 @@
+import 'video_source.dart';
+
 class MediaItem {
   const MediaItem({
     required this.id,
@@ -10,6 +12,7 @@ class MediaItem {
     required this.duration,
     required this.rating,
     this.videoUrl,
+    this.sources = const [],
     this.isSeries = false,
     this.featured = false,
     this.cast = const [],
@@ -28,6 +31,7 @@ class MediaItem {
   final String rating;
   /// Null means no authorized playback source has been configured.
   final String? videoUrl;
+  final List<VideoSource> sources;
   final bool isSeries;
   final bool featured;
   final List<String> cast;
@@ -47,7 +51,10 @@ class MediaItem {
       year: data['year'] as int? ?? 0,
       duration: data['duration'] as String? ?? 'Por definir',
       rating: data['rating'] as String? ?? 'Sin clasificación',
-      videoUrl: data['playbackUrl'] as String?,
+      videoUrl: VideoSource.ordered(data['playbackUrl'] as String?, data['sources'])
+          .map((s) => s.url)
+          .firstOrNull,
+      sources: VideoSource.ordered(data['playbackUrl'] as String?, data['sources']),
       isSeries: data['type'] == 'series',
       featured: data['featured'] == true,
       cast: strings('cast'),
@@ -80,6 +87,8 @@ class MediaItem {
     duration: duration ?? this.duration,
     rating: rating,
     videoUrl: videoUrl ?? this.videoUrl,
+    // Un episodio trae su propio enlace: no hereda las fuentes de la serie.
+    sources: videoUrl == null ? sources : const [],
     isSeries: isSeries,
     featured: featured,
     cast: cast,

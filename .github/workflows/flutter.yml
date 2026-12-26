@@ -29,11 +29,15 @@ jobs:
           flutter create --platforms=android,ios --project-name lenflix /tmp/lenflix-shell
           cp -R /tmp/lenflix-shell/android ./android
           cp -R /tmp/lenflix-shell/ios ./ios
+      - name: Allow internet access in release builds
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' "$manifest" || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$manifest"
       - run: flutter pub get
       - run: dart format lib test
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --release
+      - run: flutter build apk --release --dart-define=FIREBASE_API_KEY=${{ vars.FIREBASE_API_KEY }} --dart-define=FIREBASE_PROJECT_ID=${{ vars.FIREBASE_PROJECT_ID }} --dart-define=FIREBASE_SENDER_ID=${{ vars.FIREBASE_SENDER_ID }} --dart-define=FIREBASE_ANDROID_APP_ID=${{ vars.FIREBASE_ANDROID_APP_ID }}
       - name: Package Flutter project with native scaffolding
         run: |
           zip -r ../lenflix-mobile-project.zip . -x "build/*" ".dart_tool/*"

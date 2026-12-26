@@ -27,3 +27,13 @@ El catálogo de demostración contiene fichas de ejemplo y un vídeo de Blender 
 
 ## Estado de la entrega
 El código base y los flujos de compilación automatizada están en el repositorio. La publicación real requiere completar la configuración de Firebase, verificar permisos, ejecutar pruebas en dispositivos y firmar las aplicaciones para distribución. No se incluyen credenciales privadas.
+
+## Configurar Firebase en las compilaciones
+En GitHub: Settings → Secrets and variables → Actions → pestaña **Variables**. Crea `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_WEB_APP_ID`, `FIREBASE_ANDROID_APP_ID` y `FIREBASE_IOS_APP_ID` con los valores de Firebase Console → Configuración del proyecto. Son valores públicos; la protección está en las reglas de Firestore. La cuenta de servicio y el token de TMDB van como **Secrets**, nunca como variables.
+
+El panel usa los mismos valores en `admin/firebase-config.js`.
+
+## Límites conocidos del reproductor
+- HLS depende del soporte del navegador; pruébalo en los equipos que te interesen.
+- La calidad manual aparece solo en listas maestras HLS con audio incluido.
+- Los episodios usan una sola fuente.

@@ -50,7 +50,11 @@
               <label>Idiomas (separados por comas)<input id="languages" placeholder="Español, Inglés"></label>
               <label>Subtítulos (separados por comas)<input id="subtitles" placeholder="Español, Inglés"></label>
             </div>
-            <label>URL externa autorizada del vídeo (MP4 o HLS .m3u8)<input id="playback" type="url" placeholder="https://servidor.com/video.mp4"></label><p class="muted">Pega un enlace directo HTTPS al archivo o manifiesto de vídeo. El servidor debe permitir reproducción desde LenFlix (CORS en web) y entregar un formato compatible. Cambiar esta URL actualiza el título sin reconstruir la app.</p>
+            <fieldset class="sources"><legend>Fuentes de vídeo autorizadas (MP4 o HLS .m3u8)</legend>
+              <div id="source-list"></div>
+              <button id="add-source" class="secondary" type="button">＋ Agregar fuente</button>
+              <p class="muted">Marca la principal; las demás sirven de respaldo. "Probar" comprueba la fuente en este navegador. Usa solo contenido que tengas derecho a distribuir.</p>
+            </fieldset>
             <div class="two">
               <label>Portada (URL)<input id="poster-url" type="url"></label>
               <label>Imagen de fondo (URL)<input id="backdrop-url" type="url"></label>

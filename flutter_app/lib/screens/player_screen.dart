@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import '../models/media_item.dart';
+import '../models/video_source.dart';
+import '../services/fullscreen_stub.dart'
+    if (dart.library.js_interop) '../services/fullscreen_web.dart';
+import '../services/hls_variants.dart';
 import '../services/watchlist_store.dart';
 
 class PlayerScreen extends StatefulWidget {
@@ -23,6 +27,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String? _error;
   Timer? _hideTimer;
   Timer? _saveTimer;
+  double _volume = 1;
+  late final List<VideoSource> _sources = widget.item.sources.isNotEmpty
+      ? widget.item.sources
+      : [
+          if (widget.item.videoUrl != null)
+            VideoSource(name: 'Principal', url: widget.item.videoUrl!),
+        ];
+  int _sourceIndex = 0;
+  List<VideoSource> _qualities = const [];
+  String? _qualityUrl;
+  int _resumeMs = 0;
 
   @override
   void initState() {
@@ -36,7 +51,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _initialize() async {
-    final source = widget.item.videoUrl;
+    final source = _qualityUrl ??
+        (_sources.isEmpty ? null : _sources[_sourceIndex].url);
     if (source == null || source.trim().isEmpty) {
       if (mounted) setState(() => _error = 'Esta película todavía no tiene una fuente de reproducción configurada.');
       return;
@@ -63,10 +79,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await controller.initialize();
       if (!mounted || controller != _controller) return;
 
-      final saved = await _store.getProgress(widget.item.id);
+      final saved = _resumeMs > 0
+          ? _resumeMs
+          : await _store.getProgress(widget.item.id);
       if (saved > 0 && saved < controller.value.duration.inMilliseconds - 3000) {
         await controller.seekTo(Duration(milliseconds: saved));
       }
+      if (!mounted || controller != _controller) return;
+      await controller.setVolume(_volume);
       controller.addListener(_onVideoChanged);
       setState(() => _ready = true);
       await controller.play();
@@ -75,8 +95,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
         const Duration(seconds: 5),
         (_) => _savePosition(),
       );
+      if (_qualityUrl == null) {
+        final url = _sources[_sourceIndex].url;
+        final found = await loadHlsVariants(url);
+        if (mounted && controller == _controller) {
+          setState(() => _qualities = found);
+        }
+      }
     } catch (error) {
       if (mounted && controller == _controller) {
+        // Si una fuente falla, se prueba automáticamente la siguiente.
+        if (_qualityUrl != null) {
+          _qualityUrl = null;
+          await _initialize();
+          return;
+        }
+        if (_sourceIndex < _sources.length - 1) {
+          _sourceIndex++;
+          await _initialize();
+          return;
+        }
         final detail = controller.value.errorDescription;
         setState(() {
           _error = detail == null || detail.isEmpty
@@ -103,6 +141,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_hasController && _controller.value.isInitialized) {
       await _store.saveProgress(widget.item.id, _controller.value.position.inMilliseconds);
     }
+  }
+
+  Future<void> _switchTo({int? source, String? qualityUrl}) async {
+    if (_hasController && _controller.value.isInitialized) {
+      _resumeMs = _controller.value.position.inMilliseconds;
+    }
+    if (source != null) {
+      _sourceIndex = source;
+      _qualities = const [];
+    }
+    _qualityUrl = qualityUrl;
+    await _initialize();
+  }
+
+  Future<void> _setVolume(double value) async {
+    setState(() => _volume = value);
+    await _controller.setVolume(value);
+    _scheduleHide();
   }
 
   void _scheduleHide() {
@@ -261,6 +317,53 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         '${_time(value.position)} / ${_time(value.duration)}',
                         style: const TextStyle(fontSize: 12, color: Colors.white70),
                       ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Silenciar',
+                        onPressed: () => _setVolume(_volume == 0 ? 1 : 0),
+                        icon: Icon(_volume == 0 ? Icons.volume_off : Icons.volume_up,
+                            color: Colors.white),
+                      ),
+                      SizedBox(
+                        width: 130,
+                        child: Slider(value: _volume, onChanged: _setVolume),
+                      ),
+                      const Spacer(),
+                      if (_qualities.length > 1)
+                        PopupMenuButton<String>(
+                          tooltip: 'Calidad',
+                          icon: const Icon(Icons.high_quality, color: Colors.white),
+                          onSelected: (url) => _switchTo(
+                              qualityUrl: url.isEmpty ? null : url),
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(value: '', child: Text('Automática')),
+                            for (final q in _qualities)
+                              PopupMenuItem(value: q.url, child: Text(q.name)),
+                          ],
+                        ),
+                      if (_sources.length > 1)
+                        PopupMenuButton<int>(
+                          tooltip: 'Fuente',
+                          icon: const Icon(Icons.dns, color: Colors.white),
+                          onSelected: (i) => _switchTo(source: i),
+                          itemBuilder: (_) => [
+                            for (var i = 0; i < _sources.length; i++)
+                              CheckedPopupMenuItem(
+                                value: i,
+                                checked: i == _sourceIndex,
+                                child: Text(_sources[i].name),
+                              ),
+                          ],
+                        ),
+                      if (canToggleFullscreen)
+                        const IconButton(
+                          tooltip: 'Pantalla completa',
+                          onPressed: toggleFullscreen,
+                          icon: Icon(Icons.fullscreen, color: Colors.white),
+                        ),
                     ],
                   ),
                   VideoProgressIndicator(
