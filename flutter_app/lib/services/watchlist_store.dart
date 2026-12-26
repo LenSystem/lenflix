@@ -23,7 +23,7 @@ class WatchlistStore {
       try {
         final docs = await FirebaseFirestore.instance.collection('$path/watchlist').get();
         ids.addAll(docs.docs.map((doc) => doc.id));
-        await prefs.setStringList(_key, ids.toList());
+        await prefs.setStringList(key, ids.toList());
       } catch (_) {
         // Keep the locally saved list available during temporary network errors.
       }
@@ -36,7 +36,7 @@ class WatchlistStore {
     final ids = (prefs.getStringList(_key) ?? <String>[]).toSet();
     final added = ids.add(id);
     if (!added) ids.remove(id);
-    await prefs.setStringList(_key, ids.toList());
+    await prefs.setStringList(key, ids.toList());
 
     final path = await _profilePath(prefs);
     if (path != null) {
@@ -75,7 +75,7 @@ class WatchlistStore {
           if (value is int && value > 0) result[doc.id] = value;
         }
         final encoded = result.entries.map((e) => '${e.key}:${e.value}').join('|');
-        await prefs.setString(_progressKey, encoded);
+        await prefs.setString(key, encoded);
       } catch (_) {
         // Continue with local progress when cloud sync is unavailable.
       }
@@ -92,7 +92,7 @@ class WatchlistStore {
       progress[id] = positionMs;
     }
     final encoded = progress.entries.map((e) => '${e.key}:${e.value}').join('|');
-    await prefs.setString(_progressKey, encoded);
+    await prefs.setString(key, encoded);
 
     final path = await _profilePath(prefs);
     if (path != null) {

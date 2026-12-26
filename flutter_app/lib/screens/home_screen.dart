@@ -245,7 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
         textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
     ])));
 
-  Widget _profile() => AccountScreen(firebaseReady: widget.firebaseReady);
+  Widget _profile() => AccountScreen(firebaseReady: widget.firebaseReady, onProfileChanged: _refreshLocalData);
 
   Future<void> _toggleSaved(MediaItem item) async {
     await _store.toggle(item.id);
