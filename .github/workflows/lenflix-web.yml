@@ -30,6 +30,8 @@ jobs:
           cache: true
       - name: Generate web platform files
         run: flutter create --platforms=web .
+      - name: Restore project tests after platform generation
+        run: git checkout -- test/
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
