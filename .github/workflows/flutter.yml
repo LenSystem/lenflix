@@ -1,4 +1,4 @@
-name: Flutter checks
+name: Flutter Android build
 on:
   push:
     paths:
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 jobs:
-  analyze-and-build-android:
+  checks-and-build:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,12 +23,25 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate native Android and iOS project folders
+        run: |
+          mkdir -p /tmp/lenflix-shell
+          flutter create --platforms=android,ios --project-name lenflix /tmp/lenflix-shell
+          cp -R /tmp/lenflix-shell/android ./android
+          cp -R /tmp/lenflix-shell/ios ./ios
       - run: flutter pub get
-      - run: dart format lib
+      - run: dart format lib test
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --release
+      - name: Package Flutter project with native scaffolding
+        run: |
+          zip -r ../lenflix-mobile-project.zip . -x "build/*" ".dart_tool/*"
       - uses: actions/upload-artifact@v4
         with:
           name: lenflix-android-apk
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lenflix-source-with-native-folders
+          path: lenflix-mobile-project.zip

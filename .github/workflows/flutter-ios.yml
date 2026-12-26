@@ -1,0 +1,43 @@
+name: LenFlix iOS build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'flutter_app/**'
+      - '.github/workflows/flutter-ios.yml'
+permissions:
+  contents: read
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate iOS project folder
+        run: |
+          mkdir -p /tmp/lenflix-shell
+          flutter create --platforms=ios --project-name lenflix /tmp/lenflix-shell
+          cp -R /tmp/lenflix-shell/ios ./ios
+      - run: flutter pub get
+      - run: dart format lib test
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build ios --release --no-codesign
+      - name: Package Xcode project and unsigned iOS app
+        run: |
+          zip -r ../lenflix-ios-xcode-project.zip ios lib pubspec.yaml pubspec.lock README.md
+          ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app ../lenflix-ios-app-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lenflix-ios-xcode-project
+          path: lenflix-ios-xcode-project.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lenflix-ios-app-unsigned
+          path: lenflix-ios-app-unsigned.zip
