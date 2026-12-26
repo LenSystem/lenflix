@@ -1,0 +1,40 @@
+name: LenFlix Web (GitHub Pages)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'flutter_app/**'
+      - '.github/workflows/lenflix-web.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - name: Build LenFlix for iPhone and desktop browsers
+        run: flutter build web --release --base-href /lenflix/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: flutter_app/build/web
+      - id: deployment
+        uses: actions/deploy-pages@v4
