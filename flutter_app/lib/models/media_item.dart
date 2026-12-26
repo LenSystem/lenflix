@@ -56,8 +56,21 @@ class MediaItem {
     );
   }
 
-  MediaItem copyWith({String? title, String? duration, String? videoUrl}) => MediaItem(
-    id: id,
+  /// Indica si la ficha pertenece a una categoría de la interfaz (en plural o singular).
+  bool inCategory(String category) {
+    final value = category.toLowerCase();
+    if (value == 'series' && isSeries) return true;
+    return genre.toLowerCase().contains(value == 'documentales' ? 'documental' : value);
+  }
+
+  String episodeId(int season, int episode) => '${id}__s${season}_e$episode';
+
+  /// También reconoce el progreso guardado en cualquiera de sus episodios.
+  bool hasProgress(Iterable<String> keys) =>
+      keys.any((key) => key == id || key.startsWith('${id}__'));
+
+  MediaItem copyWith({String? id, String? title, String? duration, String? videoUrl}) => MediaItem(
+    id: id ?? this.id,
     title: title ?? this.title,
     overview: overview,
     poster: poster,

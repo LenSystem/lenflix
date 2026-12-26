@@ -62,8 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (q.isEmpty) return _catalog;
     return _catalog.where((m) =>
       m.title.toLowerCase().contains(q) ||
-      m.genre.toLowerCase().contains(q) ||
-      (q == 'series' && m.isSeries) ||
+      m.inCategory(q) ||
       m.cast.any((c) => c.toLowerCase().contains(q))
     ).toList();
   }
@@ -102,14 +101,12 @@ class _HomeScreenState extends State<HomeScreen> {
     SliverToBoxAdapter(child: _hero()),
     SliverToBoxAdapter(child: _genreChips()),
     if (_progress.isNotEmpty)
-      SliverToBoxAdapter(child: _section('Continuar viendo', _catalog.where((m) => _progress.containsKey(m.id)).toList(), landscape: true)),
+      SliverToBoxAdapter(child: _section('Continuar viendo', _catalog.where((m) => m.hasProgress(_progress.keys)).toList(), landscape: true)),
     SliverToBoxAdapter(child: _section('Tendencias', _catalog)),
     SliverToBoxAdapter(child: _section('Populares', _catalog.reversed.toList())),
     SliverToBoxAdapter(child: _section('Agregadas recientemente', _catalog)),
     for (final genre in ['Acción', 'Comedia', 'Terror', 'Ciencia ficción', 'Documentales', 'Series'])
-      SliverToBoxAdapter(child: _section(genre, _catalog.where((m) =>
-        m.genre.toLowerCase().contains(genre.toLowerCase()) ||
-        (genre == 'Series' && m.isSeries)).toList())),
+      SliverToBoxAdapter(child: _section(genre, _catalog.where((m) => m.inCategory(genre)).toList())),
     const SliverToBoxAdapter(child: SizedBox(height: 24)),
   ]);
 
