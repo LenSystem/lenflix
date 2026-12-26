@@ -204,8 +204,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   Image.network(landscape ? item.backdrop : item.poster, fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(color: const Color(0xFF292929), child: const Icon(Icons.movie, size: 34))),
                   if (_saved.contains(item.id)) const Positioned(right: 5, top: 5, child: Icon(Icons.bookmark, color: Color(0xFFE50914))),
-                  if (_progress.containsKey(item.id)) const Align(alignment: Alignment.bottomCenter,
-                    child: LinearProgressIndicator(value: 0.28, minHeight: 3, color: Color(0xFFE50914), backgroundColor: Colors.white24)),
+                  if (landscape) Positioned(left: 6, top: 6, child: DecoratedBox(
+                    decoration: BoxDecoration(color: Color(0xDDE50914), borderRadius: BorderRadius.all(Radius.circular(4))),
+                    child: Padding(padding: EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      child: Text('CONTINUAR', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .6))))),
                 ]),
               )),
               const SizedBox(height: 5),
@@ -247,7 +249,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Expanded(child: _saved.isEmpty ? const Center(child: Text('Todavía no has guardado títulos.'))
       : ListView(children: _catalog.where((m) => _saved.contains(m.id)).map((m) => ListTile(
         title: Text(m.title), subtitle: Text(m.genre),
-        leading: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.network(m.poster, width: 50, fit: BoxFit.cover)),
+        leading: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.network(m.poster, width: 50, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(width: 50, color: const Color(0xFF292929),
+            child: const Icon(Icons.movie_outlined, color: Colors.white54)))),
         trailing: IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: () => _toggleSaved(m)),
         onTap: () => _open(m),
       )).toList())),
