@@ -1,0 +1,1 @@
+{"name":"LenFlix","short_name":"LenFlix","description":"Tu espacio de entretenimiento","lang":"es","start_url":"./","scope":"./","display":"standalone","background_color":"#090909","theme_color":"#090909","icons":[{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
