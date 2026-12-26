@@ -4,8 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.firebaseReady});
+  const AccountScreen({
+    super.key,
+    required this.firebaseReady,
+    required this.onProfileChanged,
+  });
   final bool firebaseReady;
+  final Future<void> Function() onProfileChanged;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -241,6 +246,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _selectProfile(String uid, String id, String name) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lenflix_active_profile_$uid', id);
+    await widget.onProfileChanged();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Perfil activo: $name')));
   }
