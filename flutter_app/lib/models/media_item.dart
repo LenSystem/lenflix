@@ -1,29 +1,9 @@
 class MediaItem {
-  const MediaItem({
-    required this.id,
-    required this.title,
-    required this.overview,
-    required this.poster,
-    required this.backdrop,
-    required this.genre,
-    required this.year,
-    required this.duration,
-    required this.rating,
-    required this.videoUrl,
-    this.isSeries = false,
-    this.cast = const [],
-  });
-
-  final String id;
-  final String title;
-  final String overview;
-  final String poster;
-  final String backdrop;
-  final String genre;
+  const MediaItem({required this.id,required this.title,required this.overview,required this.poster,required this.backdrop,required this.genre,required this.year,required this.duration,required this.rating,this.videoUrl,this.isSeries=false,this.cast=const []});
+  final String id,title,overview,poster,backdrop,genre,duration,rating;
   final int year;
-  final String duration;
-  final String rating;
-  final String videoUrl;
+  /// Null means no authorized playback source has been configured.
+  final String? videoUrl;
   final bool isSeries;
   final List<String> cast;
 }

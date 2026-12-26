@@ -18,7 +18,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.item.videoUrl))
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.item.videoUrl!))
       ..initialize().then((_) { if (mounted) setState(() => _ready = true); }).catchError((Object e) { if (mounted) setState(() => _error = 'No se pudo cargar el vídeo. Comprueba tu conexión e inténtalo de nuevo.'); });
   }
   @override

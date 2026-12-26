@@ -39,7 +39,7 @@ class _DetailScreenState extends State<DetailScreen> {
         Text(m.genre, style: const TextStyle(color: Color(0xFFE50914), fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: FilledButton.icon(onPressed: widget.onPlay, icon: const Icon(Icons.play_arrow), label: const Text('REPRODUCIR'), style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black))),
+          Expanded(child: FilledButton.icon(onPressed: m.videoUrl == null ? null : widget.onPlay, icon: const Icon(Icons.play_arrow), label: Text(m.videoUrl == null ? 'NO DISPONIBLE' : 'REPRODUCIR'), style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black))),
           const SizedBox(width: 10),
           OutlinedButton.icon(onPressed: _toggle, icon: Icon(_saved ? Icons.check : Icons.add), label: Text(_saved ? 'En mi lista' : 'Mi lista')),
         ]),

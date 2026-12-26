@@ -160,5 +160,5 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _profile() => const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.account_circle, size: 70, color: Color(0xFFE50914)), SizedBox(height: 12), Text('Mi LenFlix', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)), SizedBox(height: 6), Text('Perfil local de demostración', style: TextStyle(color: Colors.white70)), SizedBox(height: 18), Text('Las cuentas y perfiles sincronizados se conectarán al backend en la siguiente etapa.', textAlign: TextAlign.center)]));
   
   void _open(MediaItem item) => Navigator.push(context, MaterialPageRoute(builder: (_) => DetailScreen(item: item, onPlay: () => _play(item), onSaved: _loadSaved, isSaved: _saved.contains(item.id))));
-  void _play(MediaItem item) => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerScreen(item: item)));
+  void _play(MediaItem item) {\n    if (item.videoUrl == null) {\n      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Este título todavía no tiene una fuente de reproducción autorizada.')));\n      return;\n    }\n    Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerScreen(item: item)));\n  }
 }
