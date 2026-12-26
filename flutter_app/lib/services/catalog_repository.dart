@@ -26,6 +26,26 @@ class SeasonData {
 }
 
 class CatalogRepository {
+  /// Escucha el catálogo publicado en tiempo real. Los cambios hechos desde
+  /// el panel administrativo se reflejan sin publicar una nueva versión.
+  Stream<List<MediaItem>> watchPublished() {
+    return FirebaseFirestore.instance
+        .collection('catalog')
+        .where('published', isEqualTo: true)
+        .snapshots()
+        .map((snapshot) {
+      final items = snapshot.docs
+          .where((doc) => doc.data()['published'] == true)
+          .map((doc) => MediaItem.fromMap(doc.id, doc.data()))
+          .toList();
+      items.sort((a, b) {
+        if (a.featured != b.featured) return a.featured ? -1 : 1;
+        return b.year.compareTo(a.year);
+      });
+      return items;
+    });
+  }
+
   Future<List<MediaItem>> loadPublished() async {
     final snapshot = await FirebaseFirestore.instance
         .collection('catalog')
