@@ -1,16 +1,39 @@
 import '../models/media_item.dart';
 
-/// Solo Big Buck Bunny tiene un stream de demostración configurado.
-/// Obra de Blender Foundation distribuida bajo licencia CC BY 3.0.
-/// Los demás títulos son fichas de catálogo sin vídeo, no enlaces inventados.
-const demoVideo='https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
-const demoCatalog=<MediaItem>[
- MediaItem(id:'bbb',title:'Big Buck Bunny',overview:'Un conejo gigante y tranquilo disfruta de un día soleado hasta que tres pequeños roedores deciden interrumpir su paz. Cortometraje de Blender Foundation, publicado bajo Creative Commons Attribution 3.0.',poster:'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600',backdrop:'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1600',genre:'Animación',year:2008,duration:'10 min',rating:'Todo público',videoUrl:demoVideo,cast:['Blender Foundation']),
- MediaItem(id:'sci-fi-placeholder',title:'Horizonte estelar',overview:'Ficha de ejemplo de ciencia ficción. No hay vídeo disponible hasta que se agregue una fuente con derechos de distribución.',poster:'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=600',backdrop:'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1600',genre:'Ciencia ficción',year:2025,duration:'Por definir',rating:'Por definir'),
- MediaItem(id:'adventure-placeholder',title:'La gran aventura',overview:'Ficha de ejemplo de aventura. No incluye vídeo; se habilitará al configurar una fuente autorizada.',poster:'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600',backdrop:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1600',genre:'Aventura',year:2025,duration:'Por definir',rating:'Por definir'),
- MediaItem(id:'doc-placeholder',title:'Planeta vivo',overview:'Ficha de ejemplo documental. No incluye vídeo; se habilitará al configurar una fuente autorizada.',poster:'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600',backdrop:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600',genre:'Documental',year:2025,duration:'Por definir',rating:'Por definir'),
- MediaItem(id:'action-placeholder',title:'Código de acción',overview:'Ficha de muestra de acción. Para reproducirla, el administrador deberá incorporar un vídeo autorizado.',poster:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600',backdrop:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600',genre:'Acción',year:2025,duration:'Por definir',rating:'Por definir'),
- MediaItem(id:'comedy-placeholder',title:'Un día diferente',overview:'Ficha de muestra de comedia. No hay archivo de reproducción configurado.',poster:'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600',backdrop:'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=1600',genre:'Comedia',year:2025,duration:'Por definir',rating:'Por definir'),
- MediaItem(id:'horror-placeholder',title:'La casa en silencio',overview:'Ficha de muestra de terror. No hay archivo de reproducción configurado.',poster:'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600',backdrop:'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1600',genre:'Terror',year:2025,duration:'Por definir',rating:'Por definir'),
- MediaItem(id:'series-placeholder',title:'Crónicas del mañana',overview:'Ficha de muestra de serie. Las temporadas y episodios se habilitarán desde el catálogo administrable.',poster:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=600',backdrop:'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1600',genre:'Serie',year:2025,duration:'Temporadas por definir',rating:'Por definir',isSeries:true),
+/// Catálogo de películas abiertas con fuentes completas y licencias indicadas.
+/// Big Buck Bunny: Blender Foundation, CC BY 3.0.
+/// Elephants Dream: Blender Foundation / Netherlands Media Art Institute, CC BY 3.0.
+const demoCatalog = <MediaItem>[
+  MediaItem(
+    id: 'bbb',
+    title: 'Big Buck Bunny',
+    overview:
+        'Cortometraje completo de Blender Foundation. Un conejo gigante disfruta de un día tranquilo hasta que tres roedores interrumpen su paz. Licencia Creative Commons Atribución 3.0. Crédito: © Blender Foundation.',
+    poster:
+        'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600',
+    backdrop:
+        'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1600',
+    genre: 'Animación · Comedia',
+    year: 2008,
+    duration: '10 min',
+    rating: 'Todo público',
+    videoUrl:
+        'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    cast: ['Blender Foundation'],
+  ),
+  MediaItem(
+    id: 'elephants-dream',
+    title: 'Elephants Dream',
+    overview:
+        'Película completa de animación sobre Proog y Emo, dos personajes que exploran una máquina inmensa y surrealista. Licencia Creative Commons Atribución 3.0. Crédito: Blender Foundation / Netherlands Media Art Institute.',
+    poster: 'https://vpro.openbeelden.nl/images/599457/s8_proog.jpeg',
+    backdrop:
+        'https://vpro.openbeelden.nl/images/599457/s8_proog.jpeg',
+    genre: 'Animación · Ciencia ficción',
+    year: 2006,
+    duration: '10 min 53 s',
+    rating: 'Todo público',
+    videoUrl: 'https://vpro.openbeelden.nl/files/92/104101.ed_hd.mp4',
+    cast: ['Blender Foundation', 'Netherlands Media Art Institute'],
+  ),
 ];
