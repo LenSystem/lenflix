@@ -200,6 +200,14 @@ class _AccountScreenState extends State<AccountScreen> {
           onPressed: () => FirebaseAuth.instance.signOut(),
           icon: const Icon(Icons.logout), label: const Text('Cerrar sesión'),
         )),
+        const Padding(
+          padding: EdgeInsets.only(top: 12, bottom: 8),
+          child: Text(
+            'Este producto utiliza la API de TMDB, pero no está respaldado ni certificado por TMDB.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white38, fontSize: 10),
+          ),
+        ),
       ]),
     );
   }
