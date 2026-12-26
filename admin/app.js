@@ -15,7 +15,8 @@ let auth, db, storage, currentUser = null, catalog = [], editingId = null;
 const configured = firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'REEMPLAZAR';
 if (!configured) {
   setup.classList.remove('hidden');
-  setup.textContent = 'Falta configurar admin/firebase-config.js. Copia firebase-config.example.js, renómbralo y completa los datos de tu proyecto Firebase.';
+  loginView.classList.add('hidden');
+  setup.textContent = 'Completa admin/firebase-config.js con la configuración web de tu proyecto Firebase. Consulta admin/README.md.';
 } else {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
