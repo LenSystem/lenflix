@@ -148,10 +148,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () => setState(() {
-                _error = null;
-                _ready = false;
-              }),
+              onPressed: () {
+                setState(() { _error = null; _ready = false; });
+                _initialize();
+              },
               child: const Text('Volver a intentar'),
             ),
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver')),

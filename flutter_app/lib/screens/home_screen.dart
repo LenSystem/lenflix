@@ -16,7 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _store = WatchlistStore();
   Set<String> _saved = {};
   Map<String, int> _progress = {};
-  String _query = '';
+  String _query = '';\n  late final TextEditingController _searchController;
 
   @override
   void initState() {
@@ -30,12 +30,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() { _saved = saved; _progress = progress; });
   }
 
-  List<MediaItem> get _filtered {
+  @override\n  void dispose() {\n    _searchController.dispose();\n    super.dispose();\n  }\n\n  List<MediaItem> get _filtered {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return demoCatalog;
     return demoCatalog.where((m) =>
       m.title.toLowerCase().contains(q) ||
-      m.genre.toLowerCase().contains(q) ||
+      m.genre.toLowerCase().contains(q) ||\n      (q == 'series' && m.isSeries) ||
       m.cast.any((c) => c.toLowerCase().contains(q))
     ).toList();
   }
@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
         label: Text(label),
         backgroundColor: const Color(0xFF202020),
         side: const BorderSide(color: Colors.white24),
-        onPressed: () { setState(() { _tab = 1; _query = label == 'Explorar' ? '' : label == 'Películas' ? '' : label; }); },
+        onPressed: () { final q = label == 'Explorar' || label == 'Películas' ? '' : label; _searchController.text = q; setState(() { _tab = 1; _query = q; }); },
       ))).toList(),
   ));
 
@@ -195,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Buscar', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900)),
       const SizedBox(height: 14),
-      TextField(controller: TextEditingController(text: _query)..selection = TextSelection.collapsed(offset: _query.length),
+      TextField(controller: _searchController,
         onChanged: (v) => setState(() => _query = v),
         decoration: InputDecoration(hintText: 'Películas, series, actores o géneros',
           prefixIcon: const Icon(Icons.search), filled: true, fillColor: const Color(0xFF202020),
