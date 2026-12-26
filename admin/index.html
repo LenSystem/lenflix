@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>LenFlix · Administración</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./">LenFlix</a><span>ADMINISTRACIÓN DEL CATÁLOGO</span><button id="logout" class="ghost hidden">Cerrar sesión</button></header>
+  <main>
+    <section id="setup-warning" class="notice hidden"></section>
+    <section id="login-view" class="panel login">
+      <h1>Acceso administrativo</h1>
+      <p>Inicia sesión con una cuenta autorizada para administrar el catálogo LenFlix.</p>
+      <form id="login-form">
+        <label>Correo electrónico<input id="email" type="email" required autocomplete="username"></label>
+        <label>Contraseña<input id="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary" type="submit">Entrar</button>
+      </form>
+      <p id="login-error" class="error"></p>
+    </section>
+    <section id="denied-view" class="panel hidden">
+      <h1>Acceso no autorizado</h1>
+      <p>La cuenta ha iniciado sesión, pero no tiene el permiso administrativo de LenFlix.</p>
+    </section>
+    <section id="dashboard" class="hidden">
+      <div class="heading"><div><p class="eyebrow">GESTIÓN DE CONTENIDO</p><h1>Catálogo</h1><p class="muted">Añade y actualiza películas y series sin modificar el código de la aplicación.</p></div><button id="new-item" class="primary">＋ Nuevo título</button></div>
+      <div class="layout">
+        <section class="panel editor">
+          <h2 id="form-title">Nuevo contenido</h2>
+          <form id="content-form">
+            <input id="content-id" type="hidden">
+            <div class="two">
+              <label>Tipo<select id="type"><option value="movie">Película</option><option value="series">Serie</option></select></label>
+              <label>Nombre<input id="title" required maxlength="100"></label>
+            </div>
+            <label>Sinopsis<textarea id="description" rows="4" required maxlength="1200"></textarea></label>
+            <div class="three">
+              <label>Año<input id="year" type="number" min="1888" max="2100"></label>
+              <label>Duración<input id="duration" placeholder="1 h 45 min"></label>
+              <label>Clasificación<input id="rating" placeholder="Todo público"></label>
+            </div>
+            <div class="two">
+              <label>Género<input id="genre" placeholder="Acción, Drama..." required></label>
+              <label>Reparto (separado por comas)<input id="cast"></label>
+            </div>
+            <div class="two">
+              <label>Idiomas (separados por comas)<input id="languages" placeholder="Español, Inglés"></label>
+              <label>Subtítulos (separados por comas)<input id="subtitles" placeholder="Español, Inglés"></label>
+            </div>
+            <label>URL autorizada del vídeo (MP4, HLS .m3u8 o DASH .mpd)<input id="playback" type="url" placeholder="https://..."></label>
+            <div class="two">
+              <label>Portada (URL)<input id="poster-url" type="url"></label>
+              <label>Imagen de fondo (URL)<input id="backdrop-url" type="url"></label>
+            </div>
+            <div class="two">
+              <label>Subir portada<input id="poster-file" type="file" accept="image/*"></label>
+              <label>Subir fondo<input id="backdrop-file" type="file" accept="image/*"></label>
+            </div>
+            <div class="checks"><label><input id="featured" type="checkbox"> Destacar en inicio</label><label><input id="published" type="checkbox" checked> Publicar en catálogo</label></div>
+            <div class="actions"><button class="primary" type="submit">Guardar contenido</button><button id="reset-form" class="ghost" type="button">Limpiar</button></div>
+            <p id="form-message" class="muted"></p>
+          </form>
+          <section id="episodes-box" class="episodes hidden">
+            <h2>Temporadas y episodios</h2>
+            <div class="two">
+              <label>Temporada<input id="season-number" type="number" min="1" value="1"></label>
+              <label>Episodio<input id="episode-number" type="number" min="1" value="1"></label>
+            </div>
+            <label>Nombre del episodio<input id="episode-title"></label>
+            <label>Descripción<textarea id="episode-description" rows="2"></textarea></label>
+            <label>Duración<input id="episode-duration" placeholder="42 min"></label>
+            <label>URL autorizada del episodio<input id="episode-playback" type="url"></label>
+            <label>Imagen del episodio (URL)<input id="episode-image" type="url"></label>
+            <button id="save-episode" class="secondary" type="button">Guardar episodio</button>
+            <div id="episode-list"></div>
+          </section>
+        </section>
+        <section class="panel library">
+          <div class="list-heading"><h2>Contenido publicado</h2><input id="filter" type="search" placeholder="Buscar título o género"></div>
+          <div id="catalog-list" class="catalog-list"><p class="muted">Cargando catálogo…</p></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

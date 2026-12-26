@@ -1,0 +1,253 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, addDoc, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js';
+import { firebaseConfig } from './firebase-config.js';
+
+const $ = (id) => document.getElementById(id);
+const setup = $('setup-warning');
+const loginView = $('login-view');
+const deniedView = $('denied-view');
+const dashboard = $('dashboard');
+const logout = $('logout');
+let auth, db, storage, currentUser = null, catalog = [], editingId = null;
+
+const configured = firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'REEMPLAZAR';
+if (!configured) {
+  setup.classList.remove('hidden');
+  setup.textContent = 'Falta configurar admin/firebase-config.js. Copia firebase-config.example.js, renómbralo y completa los datos de tu proyecto Firebase.';
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  storage = getStorage(app);
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    hideAll();
+    if (!user) {
+      loginView.classList.remove('hidden');
+      logout.classList.add('hidden');
+      return;
+    }
+    const token = await user.getIdTokenResult(true);
+    if (token.claims.admin !== true) {
+      deniedView.classList.remove('hidden');
+      logout.classList.remove('hidden');
+      return;
+    }
+    dashboard.classList.remove('hidden');
+    logout.classList.remove('hidden');
+    await loadCatalog();
+  });
+}
+
+function hideAll() {
+  loginView.classList.add('hidden');
+  deniedView.classList.add('hidden');
+  dashboard.classList.add('hidden');
+}
+
+$('login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('login-error').textContent = '';
+  try {
+    await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
+  } catch (error) {
+    $('login-error').textContent = error.message || 'No se pudo iniciar sesión.';
+  }
+});
+logout.addEventListener('click', () => signOut(auth));
+$('new-item').addEventListener('click', resetForm);
+$('reset-form').addEventListener('click', resetForm);
+$('type').addEventListener('change', () => $('episodes-box').classList.toggle('hidden', $('type').value !== 'series'));
+$('filter').addEventListener('input', renderCatalog);
+$('content-form').addEventListener('submit', saveContent);
+$('save-episode').addEventListener('click', saveEpisode);
+
+async function loadCatalog() {
+  $('catalog-list').innerHTML = '<p class="muted">Cargando catálogo…</p>';
+  const snapshot = await getDocs(collection(db, 'catalog'));
+  catalog = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  renderCatalog();
+}
+
+function renderCatalog() {
+  const q = $('filter').value.trim().toLowerCase();
+  const rows = catalog.filter((item) =>
+    (item.title || '').toLowerCase().includes(q) || (item.genre || '').toLowerCase().includes(q));
+  $('catalog-list').innerHTML = rows.length ? '' : '<p class="muted">No hay títulos en el catálogo.</p>';
+  rows.forEach((item) => {
+    const row = document.createElement('article');
+    row.className = 'item';
+    const img = document.createElement('img');
+    img.src = item.posterUrl || '';
+    img.alt = '';
+    const details = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = item.title || 'Sin título';
+    const meta = document.createElement('small');
+    meta.textContent = `${item.type === 'series' ? 'Serie' : 'Película'} · ${item.genre || 'Sin género'} · ${item.published ? 'Publicada' : 'Borrador'}`;
+    details.append(title, meta);
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
+    const edit = document.createElement('button');
+    edit.className = 'secondary';
+    edit.textContent = 'Editar';
+    edit.addEventListener('click', () => editContent(item));
+    const remove = document.createElement('button');
+    remove.className = 'ghost';
+    remove.textContent = 'Eliminar';
+    remove.addEventListener('click', () => removeContent(item));
+    actions.append(edit, remove);
+    row.append(img, details, actions);
+    $('catalog-list').append(row);
+  });
+}
+
+function resetForm() {
+  editingId = null;
+  $('content-form').reset();
+  $('content-id').value = '';
+  $('form-title').textContent = 'Nuevo contenido';
+  $('published').checked = true;
+  $('episodes-box').classList.add('hidden');
+  $('form-message').textContent = '';
+  $('episode-list').innerHTML = '';
+}
+
+function editContent(item) {
+  editingId = item.id;
+  $('form-title').textContent = 'Editar contenido';
+  $('content-id').value = item.id;
+  $('type').value = item.type || 'movie';
+  $('title').value = item.title || '';
+  $('description').value = item.description || '';
+  $('year').value = item.year || '';
+  $('duration').value = item.duration || '';
+  $('rating').value = item.rating || '';
+  $('genre').value = item.genre || '';
+  $('cast').value = (item.cast || []).join(', ');
+  $('languages').value = (item.languages || []).join(', ');
+  $('subtitles').value = (item.subtitles || []).join(', ');
+  $('playback').value = item.playbackUrl || '';
+  $('poster-url').value = item.posterUrl || '';
+  $('backdrop-url').value = item.backdropUrl || '';
+  $('featured').checked = item.featured === true;
+  $('published').checked = item.published === true;
+  $('episodes-box').classList.toggle('hidden', item.type !== 'series');
+  if (item.type === 'series') loadEpisodes(item.id);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function uploadIfSelected(inputId, folder, fallback) {
+  const file = $(inputId).files[0];
+  if (!file) return fallback;
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const fileRef = ref(storage, `catalog/${editingId || 'new'}-${Date.now()}/${folder}-${safeName}`);
+  await uploadBytes(fileRef, file, { contentType: file.type });
+  return getDownloadURL(fileRef);
+}
+
+async function saveContent(event) {
+  event.preventDefault();
+  $('form-message').textContent = 'Guardando…';
+  try {
+    const data = {
+      type: $('type').value,
+      title: $('title').value.trim(),
+      description: $('description').value.trim(),
+      year: Number($('year').value) || null,
+      duration: $('duration').value.trim(),
+      rating: $('rating').value.trim(),
+      genre: $('genre').value.trim(),
+      cast: splitList($('cast').value),
+      languages: splitList($('languages').value),
+      subtitles: splitList($('subtitles').value),
+      playbackUrl: $('playback').value.trim() || null,
+      posterUrl: $('poster-url').value.trim(),
+      backdropUrl: $('backdrop-url').value.trim(),
+      featured: $('featured').checked,
+      published: $('published').checked,
+      updatedAt: serverTimestamp(),
+      updatedBy: currentUser.uid
+    };
+    data.posterUrl = await uploadIfSelected('poster-file', 'poster', data.posterUrl);
+    data.backdropUrl = await uploadIfSelected('backdrop-file', 'backdrop', data.backdropUrl);
+    if (editingId) {
+      await updateDoc(doc(db, 'catalog', editingId), data);
+    } else {
+      data.createdAt = serverTimestamp();
+      data.createdBy = currentUser.uid;
+      const created = await addDoc(collection(db, 'catalog'), data);
+      editingId = created.id;
+    }
+    $('form-message').textContent = 'Contenido guardado correctamente.';
+    await loadCatalog();
+  } catch (error) {
+    $('form-message').textContent = error.message || 'No se pudo guardar. Revisa permisos y conexión.';
+  }
+}
+
+function splitList(value) {
+  return value.split(',').map((part) => part.trim()).filter(Boolean);
+}
+
+async function removeContent(item) {
+  if (!confirm(`¿Eliminar "${item.title}" del catálogo? Esta acción no se puede deshacer.`)) return;
+  try {
+    await deleteDoc(doc(db, 'catalog', item.id));
+    await loadCatalog();
+    if (editingId === item.id) resetForm();
+  } catch (error) {
+    alert(error.message || 'No se pudo eliminar el título.');
+  }
+}
+
+async function saveEpisode() {
+  if (!editingId) {
+    $('form-message').textContent = 'Guarda primero la serie y luego agrega sus episodios.';
+    return;
+  }
+  const season = Number($('season-number').value);
+  const episode = Number($('episode-number').value);
+  if (!season || !episode || !$('episode-title').value.trim()) {
+    $('episode-list').textContent = 'Indica temporada, número y nombre del episodio.';
+    return;
+  }
+  try {
+    const seasonRef = doc(db, 'catalog', editingId, 'seasons', String(season));
+    await setDoc(seasonRef, { number: season, updatedAt: serverTimestamp() }, { merge: true });
+    await setDoc(doc(seasonRef, 'episodes', String(episode)), {
+      number: episode,
+      title: $('episode-title').value.trim(),
+      description: $('episode-description').value.trim(),
+      duration: $('episode-duration').value.trim(),
+      playbackUrl: $('episode-playback').value.trim() || null,
+      imageUrl: $('episode-image').value.trim(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    await loadEpisodes(editingId);
+    $('episode-list').insertAdjacentHTML('afterbegin', '<p class="muted">Episodio guardado.</p>');
+  } catch (error) {
+    $('episode-list').textContent = error.message || 'No se pudo guardar el episodio.';
+  }
+}
+
+async function loadEpisodes(contentId) {
+  const seasons = await getDocs(collection(db, 'catalog', contentId, 'seasons'));
+  $('episode-list').innerHTML = '';
+  for (const season of seasons.docs) {
+    const episodes = await getDocs(collection(db, 'catalog', contentId, 'seasons', season.id, 'episodes'));
+    const section = document.createElement('div');
+    section.className = 'episode';
+    const heading = document.createElement('strong');
+    heading.textContent = `Temporada ${season.id}`;
+    section.append(heading);
+    episodes.docs.sort((a, b) => (a.data().number || 0) - (b.data().number || 0)).forEach((ep) => {
+      const p = document.createElement('p');
+      p.textContent = `E${ep.data().number}: ${ep.data().title}`;
+      section.append(p);
+    });
+    $('episode-list').append(section);
+  }
+}
