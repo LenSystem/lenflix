@@ -120,6 +120,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           maxLines: 2, overflow: TextOverflow.ellipsis),
                         trailing: const Icon(Icons.play_arrow),
                         onTap: episode.videoUrl == null ? null : () => widget.onPlay(m.copyWith(
+                          id: m.episodeId(season.number, episode.number),
                           title: episode.title, duration: episode.duration, videoUrl: episode.videoUrl)),
                       )).toList(),
                     )).toList());

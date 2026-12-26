@@ -40,4 +40,19 @@ void main() {
     expect(item.poster, isEmpty);
     expect(item.year, 0);
   });
+
+  test('la categoría Documentales incluye el género Documental', () {
+    final item = MediaItem.fromMap('doc', {'genre': 'Documental'});
+
+    expect(item.inCategory('Documentales'), isTrue);
+    expect(item.inCategory('Comedia'), isFalse);
+  });
+
+  test('cada episodio tiene su propio progreso', () {
+    final serie = MediaItem.fromMap('serie', {'type': 'series'});
+
+    expect(serie.episodeId(1, 1), isNot(serie.episodeId(1, 2)));
+    expect(serie.hasProgress([serie.episodeId(1, 2)]), isTrue);
+    expect(serie.hasProgress(['serie2']), isFalse);
+  });
 }
