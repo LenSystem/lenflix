@@ -1,21 +1,26 @@
 # LenFlix
 
-Aplicación web de entretenimiento con diseño cinematográfico adaptable a iPhone, Android y escritorio.
+LenFlix es un proyecto de streaming con identidad propia, inspirado en patrones de navegación de plataformas de entretenimiento.
 
-## Funciones
-- Catálogo con filtros y búsqueda.
-- Fichas de títulos y reproductor HTML5 para el video de demostración.
-- Mi lista guardada localmente en el navegador.
-- Diseño adaptable y base instalable como PWA.
+## Proyecto móvil Flutter
+El código de Android/iOS está en [`flutter_app/`](./flutter_app/).
 
-## Publicar con GitHub Pages
-1. Entra en Settings del repositorio.
-2. Abre Pages.
-3. En Build and deployment selecciona Deploy from a branch.
-4. Elige la rama main y la carpeta /(root), y guarda.
-5. Espera a que GitHub Pages muestre la URL pública.
+- Inicio cinematográfico con carruseles y portada destacada.
+- Búsqueda y fichas de películas/series.
+- Reproductor con controles y progreso.
+- Mi lista e historial local por perfil.
+- Firebase Authentication, perfiles y sincronización Firestore preparados para activarse con la configuración del propietario.
+- Catálogo remoto y episodios de series desde Firestore.
 
-## Licencias
-El reproductor de demostración utiliza Big Buck Bunny, de Blender Foundation, distribuido bajo Creative Commons Attribution 3.0 (CC BY 3.0). Las demás fichas son de muestra y no incluyen archivos de video. Antes de añadir películas o enlaces de reproducción, confirma que tienes los derechos o autorización necesarios y conserva las atribuciones requeridas.
+Lee [`flutter_app/README.md`](./flutter_app/README.md) para instalar y configurar Firebase.
 
-LenFlix es un proyecto independiente y no está afiliado a Netflix.
+## Panel administrativo
+El panel está en [`admin/`](./admin/). Permite gestionar películas, series, temporadas, episodios, imágenes, categorías y fuentes de reproducción autorizadas. Consulta [`admin/README.md`](./admin/README.md).
+
+Para activar el acceso administrativo se requiere una cuenta Firebase con el custom claim `admin: true`. El procedimiento está en [`scripts/README.md`](./scripts/README.md).
+
+## Contenido
+El catálogo de demostración contiene fichas de ejemplo y un vídeo de Blender Foundation distribuido bajo CC BY 3.0. Añade únicamente contenido propio, de dominio público o autorizado para su distribución.
+
+## Estado de la entrega
+El código base y los flujos de compilación automatizada están en el repositorio. La publicación real requiere completar la configuración de Firebase, verificar permisos, ejecutar pruebas en dispositivos y firmar las aplicaciones para distribución. No se incluyen credenciales privadas.

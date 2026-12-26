@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, addDoc, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, addDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -196,6 +196,14 @@ function splitList(value) {
 async function removeContent(item) {
   if (!confirm(`¿Eliminar "${item.title}" del catálogo? Esta acción no se puede deshacer.`)) return;
   try {
+    if (item.type === 'series') {
+      const seasons = await getDocs(collection(db, 'catalog', item.id, 'seasons'));
+      for (const season of seasons.docs) {
+        const episodes = await getDocs(collection(db, 'catalog', item.id, 'seasons', season.id, 'episodes'));
+        for (const episode of episodes.docs) await deleteDoc(episode.ref);
+        await deleteDoc(season.ref);
+      }
+    }
     await deleteDoc(doc(db, 'catalog', item.id));
     await loadCatalog();
     if (editingId === item.id) resetForm();
