@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/demo_catalog.dart';
 import '../models/media_item.dart';
 import '../services/watchlist_store.dart';
+import '../services/catalog_repository.dart';
 import 'account_screen.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
@@ -16,6 +17,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   final _store = WatchlistStore();
+  final _catalogRepository = CatalogRepository();
+  List<MediaItem> _catalog = demoCatalog;
   Set<String> _saved = {};
   Map<String, int> _progress = {};
   String _query = '';
@@ -26,6 +29,20 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _searchController = TextEditingController();
     _refreshLocalData();
+    _loadCatalog();
+  }
+
+  Future<void> _loadCatalog() async {
+    if (!widget.firebaseReady) return;
+    try {
+      final remote = await _catalogRepository.loadPublished();
+      if (remote.isNotEmpty && mounted) {
+        setState(() => _catalog = remote);
+        await _refreshLocalData();
+      }
+    } catch (_) {
+      // Keep the bundled legal demo catalog if the remote catalog is unavailable.
+    }
   }
 
   Future<void> _refreshLocalData() async {
@@ -42,8 +59,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<MediaItem> get _filtered {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return demoCatalog;
-    return demoCatalog.where((m) =>
+    if (q.isEmpty) return _catalog;
+    return _catalog.where((m) =>
       m.title.toLowerCase().contains(q) ||
       m.genre.toLowerCase().contains(q) ||
       (q == 'series' && m.isSeries) ||
@@ -85,12 +102,12 @@ class _HomeScreenState extends State<HomeScreen> {
     SliverToBoxAdapter(child: _hero()),
     SliverToBoxAdapter(child: _genreChips()),
     if (_progress.isNotEmpty)
-      SliverToBoxAdapter(child: _section('Continuar viendo', demoCatalog.where((m) => _progress.containsKey(m.id)).toList(), landscape: true)),
-    SliverToBoxAdapter(child: _section('Tendencias', demoCatalog)),
-    SliverToBoxAdapter(child: _section('Populares', demoCatalog.reversed.toList())),
-    SliverToBoxAdapter(child: _section('Agregadas recientemente', demoCatalog)),
+      SliverToBoxAdapter(child: _section('Continuar viendo', _catalog.where((m) => _progress.containsKey(m.id)).toList(), landscape: true)),
+    SliverToBoxAdapter(child: _section('Tendencias', _catalog)),
+    SliverToBoxAdapter(child: _section('Populares', _catalog.reversed.toList())),
+    SliverToBoxAdapter(child: _section('Agregadas recientemente', _catalog)),
     for (final genre in ['Acción', 'Comedia', 'Terror', 'Ciencia ficción', 'Documentales', 'Series'])
-      SliverToBoxAdapter(child: _section(genre, demoCatalog.where((m) =>
+      SliverToBoxAdapter(child: _section(genre, _catalog.where((m) =>
         m.genre.toLowerCase().contains(genre.toLowerCase()) ||
         (genre == 'Series' && m.isSeries)).toList())),
     const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -107,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   Widget _hero() {
-    final item = demoCatalog.first;
+    final item = _catalog.firstWhere((item) => item.featured, orElse: () => _catalog.first);
     return LayoutBuilder(builder: (context, constraints) {
       final height = constraints.maxWidth > 700 ? 560.0 : 500.0;
       return SizedBox(
@@ -228,7 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
     const Text('Mi lista', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900)),
     const SizedBox(height: 14),
     Expanded(child: _saved.isEmpty ? const Center(child: Text('Todavía no has guardado títulos.'))
-      : ListView(children: demoCatalog.where((m) => _saved.contains(m.id)).map((m) => ListTile(
+      : ListView(children: _catalog.where((m) => _saved.contains(m.id)).map((m) => ListTile(
         title: Text(m.title), subtitle: Text(m.genre),
         leading: ClipRRect(borderRadius: BorderRadius.circular(5), child: Image.network(m.poster, width: 50, fit: BoxFit.cover)),
         trailing: IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: () => _toggleSaved(m)),
@@ -256,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _open(MediaItem item) => Navigator.push(context, MaterialPageRoute(builder: (_) =>
-    DetailScreen(item: item, onPlay: () => _play(item), onSaved: _refreshLocalData, isSaved: _saved.contains(item.id))));
+    DetailScreen(item: item, onPlay: _play, onSaved: _refreshLocalData, isSaved: _saved.contains(item.id))));
 
   void _play(MediaItem item) {
     if (item.videoUrl == null) {
