@@ -19,6 +19,9 @@ El panel está en [`admin/`](./admin/). Permite gestionar películas, series, te
 
 Para activar el acceso administrativo se requiere una cuenta Firebase con el custom claim `admin: true`. El procedimiento está en [`scripts/README.md`](./scripts/README.md).
 
+## Catálogo automático
+La tarea `LenFlix · Actualización automática del catálogo` consulta TMDB diariamente y actualiza fichas de películas y series en Firestore. Importa metadatos e imágenes, no películas ni streams. Para activarla configura los secretos `TMDB_READ_ACCESS_TOKEN` y `FIREBASE_SERVICE_ACCOUNT_JSON` en GitHub Actions siguiendo [`admin/README.md`](./admin/README.md).
+
 ## Contenido
 El catálogo de demostración contiene fichas de ejemplo y un vídeo de Blender Foundation distribuido bajo CC BY 3.0. Añade únicamente contenido propio, de dominio público o autorizado para su distribución.
 
