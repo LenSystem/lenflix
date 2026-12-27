@@ -3,10 +3,23 @@ import admin from 'firebase-admin';
 const tmdbToken = process.env.TMDB_READ_ACCESS_TOKEN;
 const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-if (!tmdbToken) throw new Error('Falta el secreto TMDB_READ_ACCESS_TOKEN.');
-if (!serviceAccountJson) throw new Error('Falta el secreto FIREBASE_SERVICE_ACCOUNT_JSON.');
-
-const serviceAccount = JSON.parse(serviceAccountJson);
+const missing = [!tmdbToken && 'TMDB_READ_ACCESS_TOKEN', !serviceAccountJson && 'FIREBASE_SERVICE_ACCOUNT_JSON'].filter(Boolean);
+if (missing.length) {
+  console.error(`Configuración incompleta. Añade estos secretos en GitHub Actions: ${missing.join(', ')}.`);
+  console.error('Consulta admin/README.md. No compartas credenciales en el chat.');
+  process.exit(1);
+}
+let serviceAccount;
+try {
+  serviceAccount = JSON.parse(serviceAccountJson);
+} catch {
+  console.error('FIREBASE_SERVICE_ACCOUNT_JSON no contiene JSON válido.');
+  process.exit(1);
+}
+if (!serviceAccount.project_id || !serviceAccount.client_email || !serviceAccount.private_key) {
+  console.error('FIREBASE_SERVICE_ACCOUNT_JSON no es una cuenta de servicio completa.');
+  process.exit(1);
+}
 admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
 const db = admin.firestore();
 const apiBase = 'https://api.themoviedb.org/3';
